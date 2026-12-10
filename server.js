@@ -2515,6 +2515,7 @@ app.get('/api/gerar-fila-dados', (req, res) => {
       custcode: c.custcode || '',
       contato: c.contatoPrincipal || '',
       mesGross: c.mesGross || c.mesGrossManual || '',
+      uf: c.uf || '',
     }));
     res.json({ total: clientes.length, clientes });
   } catch (err) { res.status(500).json({ erro: err.message }); }
@@ -2527,8 +2528,8 @@ app.post('/api/receber-fila', apenasLocal, (req, res) => {
     if (!Array.isArray(clientes)) return res.status(400).json({ erro: 'clientes inválido' });
     // Formato que o robo-estado.js espera: col0=Nome, col1=CPF, col2=Custcode, col3=Contato.
     // Col4 "Mês Gross" é extra (o robô ignora, mas o relatório usa como referência).
-    const headers = ['Nome', 'CPF', 'Custcode', 'Contato', 'Mês Gross'];
-    const linhas = clientes.map(c => [c.nome, c.cpf, c.custcode, c.contato, c.mesGross || c.mesGrossManual || '']);
+    const headers = ['Nome', 'CPF', 'Custcode', 'Contato', 'Mês Gross', 'UF'];
+    const linhas = clientes.map(c => [c.nome, c.cpf, c.custcode, c.contato, c.mesGross || c.mesGrossManual || '', c.uf || '']);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([headers, ...linhas]), 'Base Clientes');
     const destino = path.join(PLAYWRIGHT_PATH, 'clientes.xlsx');
@@ -2556,13 +2557,14 @@ app.post('/api/gerar-fila-robo', apenasLocal, (req, res) => {
 
     // Formato que o robo-estado.js espera: col0=Nome, col1=CPF, col2=Custcode, col3=Contato.
     // Col4 "Mês Gross" é extra (o robô ignora, mas o relatório usa como referência).
-    const headers = ['Nome', 'CPF', 'Custcode', 'Contato', 'Mês Gross'];
+    const headers = ['Nome', 'CPF', 'Custcode', 'Contato', 'Mês Gross', 'UF'];
     const linhas = lista.map(c => [
       c.nome || '',
       c.cpf || '',
       c.custcode || '',
       c.contatoPrincipal || '',
       c.mesGross || c.mesGrossManual || '',
+      c.uf || '',
     ]);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([headers, ...linhas]), 'Base Clientes');

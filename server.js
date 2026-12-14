@@ -40,6 +40,7 @@ const HISTORICO_ROBOS_PATH = path.join(DATA_PATH, 'historico-robos.json');
 const PAGOS_MANUAIS_PATH = path.join(DATA_PATH, 'pagos-manuais.json');
 const FATURAS_PORTAL_PATH = path.join(DATA_PATH, 'faturas-portal.json');
 const { registrarConsulta, comPortal, filtrarPortal } = require('./portal');
+const { faturasEmAberto } = require('./faturaAberta');
 const USUARIOS_PATH = path.join(DATA_PATH, 'usuarios.json');
 // Fechamento oficial mensal da TIM (planilha "Cesta de Qualidade") — quando existe
 // pra uma safra, substitui a nossa estimativa por atraso (ver calcularIQSafra).
@@ -3355,6 +3356,17 @@ app.post('/webhook/chatwoot', (req, res) => {
     else console.log(`⚠️ Clique de ${telefone} respondendo ao wamid ${wamidClique}, sem fatura registrada com esse ID — usando todas as recentes`);
   } else {
     console.log(`⚠️ Clique de ${telefone} sem in_reply_to_external_id — usando todas as faturas recentes (${faturas.length})`);
+  }
+
+  // Fatura que ja consta como paga nao vai na resposta
+  if (faturas.length) {
+    const abertas = faturasEmAberto(faturas, lerJSON(BASE_CRUZADA_PATH, []), lerJSON(FATURAS_PORTAL_PATH, {}));
+    if (!abertas.length) {
+      responderNoChatwoot(conversaId, 'Consta aqui que essa fatura já está paga. Se precisar de ajuda, é só chamar um atendente.');
+      console.log(`ℹ️ Clique de ${telefone}: ${faturas.length} fatura(s) enviada(s), todas já pagas`);
+      return;
+    }
+    faturas = abertas;
   }
 
   const todosCodigos = lerJSON(FATURA_CODIGOS_PATH, {});

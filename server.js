@@ -2717,25 +2717,9 @@ app.post('/api/comando/reprocessar-erros', apenasLocal, (req, res) => {
 // Baixa uma planilha só com os clientes que continuam com erro
 app.get('/api/comando/planilha-erros', (req, res) => {
   try {
-    const { coletarErros } = require(path.join(PLAYWRIGHT_PATH, 'utils', 'filaErros'));
-    const resultados = [];
-    for (const est of ESTADOS_VALIDOS) {
-      const arq = path.join(PLAYWRIGHT_PATH, `progresso_${est}.json`);
-      if (!fs.existsSync(arq)) continue;
-      try {
-        const p = JSON.parse(fs.readFileSync(arq, 'utf8'));
-        for (const r of (p.resultados || [])) resultados.push({ ...r, robo: est });
-      } catch {}
-    }
-    // Aplica reprocessamento (erro recuperado não aparece)
-    try {
-      const rp = JSON.parse(fs.readFileSync(path.join(PLAYWRIGHT_PATH, 'reprocessamento.json'), 'utf8'));
-      for (const r of (rp.resultados || [])) {
-        const idx = resultados.findIndex(x => String(x.custcode) === String(r.custcode));
-        if (idx !== -1) resultados[idx] = { ...r, robo: r.robo };
-        else resultados.push(r);
-      }
-    } catch {}
+    // Só a rodada atual, já com o reprocessamento aplicado (erro recuperado não aparece)
+    const { resultadosDaRodada } = require(path.join(PLAYWRIGHT_PATH, 'utils', 'rodada'));
+    const { resultados } = resultadosDaRodada();
 
     const erros = resultados.filter(r => {
       const s = r.status || '';
@@ -2820,16 +2804,9 @@ app.get('/api/historico-robos', (req, res) => {
 
 app.get('/api/relatorio-parcial', (req, res) => {
   try {
-    const resultados = [];
-    for (const est of ESTADOS_VALIDOS) {
-      const arq = path.join(PLAYWRIGHT_PATH, `progresso_${est}.json`);
-      if (fs.existsSync(arq)) {
-        try {
-          const p = JSON.parse(fs.readFileSync(arq, 'utf8'));
-          for (const r of (p.resultados || [])) resultados.push({ ...r, robo: est });
-        } catch {}
-      }
-    }
+    // Só a rodada atual: robô parado guarda o arquivo da rodada anterior
+    let resultados = [];
+    try { ({ resultados } = require(path.join(PLAYWRIGHT_PATH, 'utils', 'rodada')).resultadosDaRodada()); } catch {}
     if (resultados.length === 0) return res.status(404).json({ erro: 'Nenhum resultado ainda' });
 
     const maxFat = Math.max(...resultados.map(r => (r.numerosFaturas || []).length), 1);

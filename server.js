@@ -953,14 +953,17 @@ function aplicarFiltros(lista, q) {
   let l = lista;
   if (q.safra)         l = l.filter(c => safraParaMeses(q.safra).includes(c.mesGross));
   if (q.dataVencimento) {
-    // Aceita UMA ou VÁRIAS datas (separadas por vírgula) — cliente entra se a
-    // última fatura casar com QUALQUER uma das datas selecionadas.
+    // Aceita UMA ou VÁRIAS datas (separadas por vírgula) — cliente entra se tiver
+    // QUALQUER fatura em aberto numa delas, mesmo devendo outras. Com
+    // soEssa=1, só quem deve apenas essa (última fatura, anteriores pagas).
+    // Cancelados (churn) ficam de fora, a não ser com o filtro Churn marcado.
     const datasAlvo = new Set(String(q.dataVencimento).split(',').map(s => s.trim()).filter(Boolean));
     l = l.filter(c => {
       // Portal: vale qualquer fatura em aberto na data (vencida ou a vencer)
       if (c.fonte === 'portal') return (c.faturas || []).some(f => datasAlvo.has(f.dataVencimento) && f.status !== 'ADIMPLENTE');
       const faturas = (c.faturas || []).filter(f => f.dataVencimento);
       if (!faturas.length) return false;
+      if (q.soEssa !== '1') return faturas.some(f => datasAlvo.has(f.dataVencimento) && f.status === 'INADIMPLENTE');
       const ultima = faturas[faturas.length - 1];
       // Última fatura deve ter UMA das datas selecionadas e estar INADIMPLENTE
       if (!datasAlvo.has(ultima.dataVencimento)) return false;
@@ -969,6 +972,7 @@ function aplicarFiltros(lista, q) {
       const anteriores = faturas.slice(0, -1);
       return anteriores.every(f => f.status === 'ADIMPLENTE');
     });
+    if (q.churn !== '1') l = l.filter(c => !c.churn);
   }
   if (q.mesGross) l = l.filter(c => c.mesGross === q.mesGross);
   if (q.estado)   l = l.filter(c => q.estado.split(',').includes(c.uf));

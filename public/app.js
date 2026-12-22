@@ -136,6 +136,7 @@ async function enviarFilaParaRobo() {
   if (safra) p.set('safra', safra);
   const vencimentos = getVencimentosSelecionados();
   if (vencimentos.length) p.set('dataVencimento', vencimentos.join(','));
+  if (document.getElementById('tabela-filtro-so-essa')?.checked) p.set('soEssa', '1');
   if (document.getElementById('tabela-filtro-churn')?.checked) p.set('churn', '1');
   if (document.getElementById('tabela-filtro-sem-match')?.checked) p.set('semMatch', '1');
   const portal = document.getElementById('tabela-filtro-portal')?.value;
@@ -1224,6 +1225,7 @@ async function carregarTabela() {
   if (safra) p.set('safra', safra);
   const vencimentos = getVencimentosSelecionados();
   if (vencimentos.length) p.set('dataVencimento', vencimentos.join(','));
+  if (document.getElementById('tabela-filtro-so-essa')?.checked) p.set('soEssa', '1');
   if (document.getElementById('tabela-filtro-churn')?.checked) p.set('churn', '1');
   if (document.getElementById('tabela-filtro-sem-match')?.checked) p.set('semMatch', '1');
   const portal = document.getElementById('tabela-filtro-portal')?.value;
@@ -1356,7 +1358,7 @@ function limparTodosFiltros() {
   if (atalho) atalho.value = '';
   atualizarVendedoresPorMesGross('');
   _buscaTabelaDigitado = '';
-  ['tabela-filtro-churn', 'tabela-filtro-sem-match', 'tabela-filtro-acionaveis',
+  ['tabela-filtro-so-essa', 'tabela-filtro-churn', 'tabela-filtro-sem-match', 'tabela-filtro-acionaveis',
    'tabela-filtro-pago-manual', 'tabela-filtro-iq-dentro', 'tabela-filtro-iq-fora',
    ...MARCADORES.map(m => `tabela-filtro-mk-${m}`)].forEach(id => {
     const el = document.getElementById(id); if (el) el.checked = false;
